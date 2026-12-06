@@ -37,3 +37,6 @@ Moc bieżąca (W), Energia dziś / wczoraj / miesiąc / rok / łącznie (kWh), S
 pip install pytest
 python -m pytest tests
 ```
+
+## Znaki towarowe
+Logo i nazwa SolarEdge są znakami towarowymi SolarEdge Technologies Ltd. i są użyte wyłącznie w celu identyfikacji usługi, z którą integracja współpracuje (`custom_components/solaredge_portal/brand/`). Projekt nie jest powiązany z firmą ani przez nią popierany. Na żądanie właściciela znaku grafiki zostaną usunięte.
