@@ -1,11 +1,12 @@
 {
   "domain": "solaredge_portal",
   "name": "SolarEdge Portal (unofficial)",
-  "codeowners": [],
+  "codeowners": ["@Mateusz-Sulkowski"],
   "config_flow": true,
   "documentation": "https://github.com/Mateusz-Sulkowski/solaredge-portal-ha",
-  "issue_tracker": "https://github.com/Mateusz-Sulkowski/solaredge-portal-ha/issues",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Mateusz-Sulkowski/solaredge-portal-ha/issues",
   "requirements": [],
   "version": "0.1.0"
 }
