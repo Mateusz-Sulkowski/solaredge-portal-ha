@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SolarEdge Portal",
+        "description": "Dane logowania do monitoring.solaredge.com. Instalację wykryjemy automatycznie.",
+        "data": {
+          "username": "Login",
+          "password": "Hasło"
+        }
+      },
+      "site": {
+        "title": "Wybierz instalację",
+        "data": {
+          "site_id": "Instalacja"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Zaloguj ponownie",
+        "data": {
+          "password": "Hasło"
+        }
+      },
+      "manual": {
+        "title": "Podaj Site ID",
+        "description": "Nie udało się wykryć instalacji. Site ID jest w adresie portalu (siteId=...).",
+        "data": {
+          "site_id": "Site ID"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Portal odrzucił login lub hasło (lub wymaga CAPTCHA)",
+      "cannot_connect": "Nie można połączyć się z portalem",
+      "invalid_site_id": "Site ID powinno składać się z cyfr"
+    },
+    "abort": {
+      "already_configured": "Ta instalacja jest już skonfigurowana",
+      "reauth_successful": "Hasło zaktualizowane"
+    }
+  }
+}
