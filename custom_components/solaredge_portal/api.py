@@ -84,7 +84,7 @@ class SolarEdgePortalClient:
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             raise ConnectionFailed(f"Login request failed: {type(err).__name__}") from err
         self._logged_in = True
-        _LOGGER.debug("Zalogowano do portalu SolarEdge")
+        _LOGGER.debug("Logged in to the SolarEdge portal")
 
     async def _refresh(self, timeout: aiohttp.ClientTimeout) -> dict[str, Any] | None:
         async with self._session.post(
@@ -139,7 +139,7 @@ class SolarEdgePortalClient:
             if resp.status >= 500:
                 raise ConnectionFailed(f"IdP HTTP {resp.status}")
             if resp.status != 200:
-                raise AuthError(f"Wymiana kodu na token nieudana (HTTP {resp.status})")
+                raise AuthError(f"Token exchange failed (HTTP {resp.status})")
             tokens = await resp.json(content_type=None)
         if not isinstance(tokens, dict) or not tokens.get("access_token"):
             raise AuthError("Portal format changed: /oauth2/token response has no access_token")
@@ -188,7 +188,7 @@ class SolarEdgePortalClient:
                 return await self._get_json(path, json_body)
             except SessionExpired:
                 if relogged:
-                    raise AuthError("Sesja wygasa natychmiast po zalogowaniu") from None
+                    raise AuthError("Session expires immediately after login") from None
                 relogged = True
                 self._logged_in = False
             except ConnectionFailed as err:
