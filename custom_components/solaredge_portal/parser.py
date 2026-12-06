@@ -84,7 +84,7 @@ def energy_by_day_kwh(data: Any) -> dict[str, float]:
 
 
 def parse_sites(data: Any) -> list[dict[str, str]]:
-    """searchSites -> [{'id': '1925052', 'name': 'Sun power'}]."""
+    """searchSites -> [{'id': '1234567', 'name': 'Example site'}]."""
     page = _dict(data, "searchSites").get("page")
     if not isinstance(page, list):
         raise ParseError("portal format changed: missing sites list (page)")
