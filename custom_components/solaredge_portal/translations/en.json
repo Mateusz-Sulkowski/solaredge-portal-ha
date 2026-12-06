@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SolarEdge Portal",
+        "description": "Your monitoring.solaredge.com login. The site is detected automatically.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "site": {
+        "title": "Select a site",
+        "data": {
+          "site_id": "Site"
+        }
+      },
+      "manual": {
+        "title": "Enter Site ID",
+        "description": "The site could not be detected. The Site ID is in the portal URL (siteId=...).",
+        "data": {
+          "site_id": "Site ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The portal rejected the login (wrong credentials, or CAPTCHA/MFA required)",
+      "cannot_connect": "Cannot connect to the portal",
+      "invalid_site_id": "Site ID must consist of digits"
+    },
+    "abort": {
+      "already_configured": "This site is already configured",
+      "reauth_successful": "Password updated"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_power_w": {
+        "name": "Current power"
+      },
+      "energy_today_kwh": {
+        "name": "Energy today"
+      },
+      "energy_yesterday_kwh": {
+        "name": "Energy yesterday"
+      },
+      "energy_month_kwh": {
+        "name": "Energy this month"
+      },
+      "energy_year_kwh": {
+        "name": "Energy this year"
+      },
+      "energy_lifetime_kwh": {
+        "name": "Energy lifetime"
+      },
+      "status": {
+        "name": "Site status"
+      },
+      "alerts": {
+        "name": "Alerts"
+      },
+      "optimizer_count": {
+        "name": "Optimizer count"
+      }
+    }
+  }
+}

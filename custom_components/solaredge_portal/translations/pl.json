@@ -38,5 +38,36 @@
       "already_configured": "Ta instalacja jest już skonfigurowana",
       "reauth_successful": "Hasło zaktualizowane"
     }
+  },
+  "entity": {
+    "sensor": {
+      "current_power_w": {
+        "name": "Moc bieżąca"
+      },
+      "energy_today_kwh": {
+        "name": "Energia dziś"
+      },
+      "energy_yesterday_kwh": {
+        "name": "Energia wczoraj"
+      },
+      "energy_month_kwh": {
+        "name": "Energia miesiąc"
+      },
+      "energy_year_kwh": {
+        "name": "Energia rok"
+      },
+      "energy_lifetime_kwh": {
+        "name": "Energia łącznie"
+      },
+      "status": {
+        "name": "Status instalacji"
+      },
+      "alerts": {
+        "name": "Alerty"
+      },
+      "optimizer_count": {
+        "name": "Liczba optymalizatorów"
+      }
+    }
   }
 }

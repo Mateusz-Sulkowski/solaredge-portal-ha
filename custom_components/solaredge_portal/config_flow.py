@@ -41,7 +41,7 @@ class SolarEdgePortalConfigFlow(ConfigFlow, domain=DOMAIN):
                     return await self._create(self._sites[0])
                 if self._sites:
                     return await self.async_step_site()
-                return await self.async_step_manual()  # lista pusta/nieczytelna -> ręcznie
+                return await self.async_step_manual()  # empty/unreadable list -> manual entry
         schema = vol.Schema({vol.Required(CONF_USERNAME): str, vol.Required(CONF_PASSWORD): str})
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 

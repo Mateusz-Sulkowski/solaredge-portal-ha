@@ -12,7 +12,7 @@ from .coordinator import SolarEdgePortalCoordinator
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    # Własna sesja z osobnym cookie jar (ciasteczka portalu nie mieszają się z resztą HA)
+    # Dedicated session with its own cookie jar (portal cookies stay separate from the rest of HA)
     session = aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar())
     client = SolarEdgePortalClient(session, entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD])
     coordinator = SolarEdgePortalCoordinator(hass, entry, client, entry.data[CONF_SITE_ID])

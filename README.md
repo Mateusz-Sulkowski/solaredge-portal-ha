@@ -1,42 +1,65 @@
-# SolarEdge Portal (nieoficjalna integracja HA)
+# SolarEdge Portal (unofficial Home Assistant integration)
 
-> **Projekt nieoficjalny.** Nie jest powiązany z firmą SolarEdge ani przez nią wspierany. SolarEdge oraz logo SolarEdge są znakami towarowymi ich właściciela. Integracja korzysta z wewnętrznych endpointów portalu, które mogą się zmienić; używasz jej na własne ryzyko i odpowiedzialność, zgodnie z regulaminem portalu.
+*[Wersja polska](README.pl.md)*
 
-Czyta dane z portalu monitoring.solaredge.com po loginie i haśle (dla kont bez klucza API / panelu Admin).
+> **Unofficial project.** Not affiliated with, endorsed by or supported by SolarEdge. "SolarEdge" and the SolarEdge logo are trademarks of their respective owner. The integration uses internal endpoints of the monitoring portal, which can change without notice. Use at your own risk and in accordance with the portal's terms of use.
 
-## Instalacja przez HACS
-HACS → menu (⋮) → Własne repozytoria → adres tego repo, kategoria *Integracja* → pobierz → restart HA.
+Reads data from the SolarEdge monitoring portal (monitoring.solaredge.com) using a **username and password**. It is meant for accounts that have no API key and no Admin panel (for example a residential owner account), where the official API and public site links are not available.
 
-## Instalacja ręczna (HA w kontenerze, Odroid C4)
-1. Skopiuj `custom_components/solaredge_portal` do `<config>/custom_components/` (katalog zamontowany jako `/config` w kontenerze).
-2. Zrestartuj HA (`docker restart homeassistant`).
-3. Ustawienia → Urządzenia i usługi → Dodaj integrację → "SolarEdge Portal (unofficial)". Podaj login, hasło, Site ID.
+## Entities
 
-## Logi
-Ustawienia → System → Logi, albo `docker logs -f homeassistant | grep solaredge_portal`.
-Więcej szczegółów — w `configuration.yaml`:
+| Entity | Unit | Notes |
+|---|---|---|
+| Current power | W | `device_class: power`, `state_class: measurement` |
+| Energy today | kWh | `device_class: energy`, `total_increasing` (works in the Energy dashboard) |
+| Energy yesterday | kWh | |
+| Energy this month / this year / lifetime | kWh | `total_increasing` |
+| Site status | Online / Offline | |
+| Alerts | count | |
+| Optimizer count | count | diagnostic |
+
+The residential portal view does not expose per-optimizer power, only the number of optimizers.
+
+## Installation
+
+### HACS (custom repository)
+1. HACS → menu (⋮) → **Custom repositories**.
+2. Add `https://github.com/Mateusz-Sulkowski/solaredge-portal-ha`, category **Integration**.
+3. Download it and restart Home Assistant.
+
+### Manual
+Copy `custom_components/solaredge_portal` into the `custom_components` folder of your Home Assistant configuration (`/config` in a container) and restart.
+
+## Setup
+Settings → Devices & services → **Add integration** → "SolarEdge Portal (unofficial)". Enter the portal username and password. The site is detected automatically (you are asked to pick one if the account has several; Site ID entry is the fallback).
+
+The password is stored only in the Home Assistant config entry and is never logged.
+
+## How it works
+The login mirrors the browser: OIDC authorization code + PKCE on `login.solaredge.com` (AWS Cognito) → token exchange → `POST /services/auth/token`, which sets the portal session cookies. Data is polled every 5 minutes from `/services/dashboard/...` endpoints. When the session expires, the client logs in again (using the refresh token when possible, with backoff on errors). If the portal changes its format, a clear message ("portal format changed") is logged and only the affected entities become unavailable; Home Assistant itself is not affected.
+
+## Limitations
+- Unofficial: endpoints and the login flow may change at any time.
+- If the account requires CAPTCHA or MFA, logging in with just a username and password will not work.
+- No per-optimizer power in the residential view.
+- Not yet tested on many accounts; reports are welcome (please remove any sensitive data from logs).
+
+## Debug logging
 ```yaml
 logger:
   logs:
     custom_components.solaredge_portal: debug
 ```
-Hasło nigdy nie trafia do logów.
 
-## Encje
-Moc bieżąca (W), Energia dziś / wczoraj / miesiąc / rok / łącznie (kWh), Status instalacji, Alerty, oraz liczba optymalizatorów (diagnostyczna). Moc i "Energia dziś" działają w panelu Energia.
-
-## Ograniczenia - WAŻNE
-- Nieoficjalne: portal używa wewnętrznych endpointów JSON, które mogą się zmienić bez uprzedzenia.
-- **Endpointy danych są zweryfikowane** (`/services/dashboard/...`, patrz `const.py`) na koncie residential; wystarczają im ciasteczka sesji.
-- **Logowanie** odtwarza przeglądarkę: OIDC authorization code + PKCE na `login.solaredge.com` (AWS Cognito) -> `/oauth2/token` -> `POST /services/auth/token?legacy=false` (ciasteczka sesji). Kroki GET formularza i `csrf` zweryfikowane; **POST z hasłem i wymiana tokenów nie były jeszcze testowane na żywo** - użyj `python tests/live_login_check.py <login> <site_id>`. Jeśli konto wymaga CAPTCHA/MFA, logowanie samym loginem i hasłem się nie uda. Kolejne logowania używają refresh tokena (hasło nie jest wysyłane ponownie).
-- Portal residential nie zwraca mocy na optymalizator, tylko ich liczbę (28).
-- Odpytywanie co 5 min; przy wygaśnięciu sesji klient loguje się ponownie, backoff 2/4/8 s.
-
-## Testy
+## Tests
 ```
 pip install pytest
 python -m pytest tests
 ```
+`tests/live_login_check.py <username> <site_id>` is a manual live check (the password is read via `getpass`).
 
-## Znaki towarowe
-Logo i nazwa SolarEdge są znakami towarowymi SolarEdge Technologies Ltd. i są użyte wyłącznie w celu identyfikacji usługi, z którą integracja współpracuje (`custom_components/solaredge_portal/brand/`). Projekt nie jest powiązany z firmą ani przez nią popierany. Na żądanie właściciela znaku grafiki zostaną usunięte.
+## Trademarks
+The SolarEdge name and logo are trademarks of SolarEdge Technologies Ltd., used here only to identify the service this integration works with (`custom_components/solaredge_portal/brand/`). This project is not affiliated with or endorsed by the company. The graphics will be removed on request of the trademark owner.
+
+## License
+MIT

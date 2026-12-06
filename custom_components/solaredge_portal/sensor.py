@@ -18,27 +18,27 @@ from .const import DOMAIN
 from .coordinator import SolarEdgePortalCoordinator
 
 
-def _energy(key: str, name: str, sc: SensorStateClass) -> SensorEntityDescription:
+def _energy(key: str, translation_key: str, sc: SensorStateClass) -> SensorEntityDescription:
     return SensorEntityDescription(
-        key=key, name=name, device_class=SensorDeviceClass.ENERGY,
+        key=key, translation_key=translation_key, device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, state_class=sc,
     )
 
 
 SENSORS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
-        key="current_power_w", name="Moc bieżąca", device_class=SensorDeviceClass.POWER,
+        key="current_power_w", translation_key="current_power_w", device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT, state_class=SensorStateClass.MEASUREMENT,
     ),
-    _energy("energy_today_kwh", "Energia dziś", SensorStateClass.TOTAL_INCREASING),
-    # Wczoraj/miesiąc/rok resetują się okresowo, nie nadają się do panelu Energia -> bez state_class total
-    _energy("energy_yesterday_kwh", "Energia wczoraj", SensorStateClass.MEASUREMENT),
-    _energy("energy_month_kwh", "Energia miesiąc", SensorStateClass.TOTAL_INCREASING),
-    _energy("energy_year_kwh", "Energia rok", SensorStateClass.TOTAL_INCREASING),
-    _energy("energy_lifetime_kwh", "Energia łącznie", SensorStateClass.TOTAL_INCREASING),
-    SensorEntityDescription(key="status", name="Status instalacji", icon="mdi:solar-power"),
-    SensorEntityDescription(key="optimizer_count", name="Liczba optymalizatorów", icon="mdi:solar-panel", entity_category=EntityCategory.DIAGNOSTIC),
-    SensorEntityDescription(key="alerts", name="Alerty", icon="mdi:alert-outline", state_class=SensorStateClass.MEASUREMENT),
+    _energy("energy_today_kwh", "energy_today_kwh", SensorStateClass.TOTAL_INCREASING),
+    # Yesterday resets daily, so it is not a total_increasing sensor (not for the Energy dashboard)
+    _energy("energy_yesterday_kwh", "energy_yesterday_kwh", SensorStateClass.MEASUREMENT),
+    _energy("energy_month_kwh", "energy_month_kwh", SensorStateClass.TOTAL_INCREASING),
+    _energy("energy_year_kwh", "energy_year_kwh", SensorStateClass.TOTAL_INCREASING),
+    _energy("energy_lifetime_kwh", "energy_lifetime_kwh", SensorStateClass.TOTAL_INCREASING),
+    SensorEntityDescription(key="status", translation_key="status", icon="mdi:solar-power"),
+    SensorEntityDescription(key="optimizer_count", translation_key="optimizer_count", icon="mdi:solar-panel", entity_category=EntityCategory.DIAGNOSTIC),
+    SensorEntityDescription(key="alerts", translation_key="alerts", icon="mdi:alert-outline", state_class=SensorStateClass.MEASUREMENT),
 )
 
 

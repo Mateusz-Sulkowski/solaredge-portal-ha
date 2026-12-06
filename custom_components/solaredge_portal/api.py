@@ -30,7 +30,7 @@ class SessionExpired(Exception):
 
 
 def _find_login_csrf(html: str) -> str | None:
-    """csrf z formularza, który zawiera pole hasła (pierwszy formularz /login)."""
+    """CSRF token from the form that contains the password field (the /login form)."""
     for form in re.findall(r"<form\b.*?</form>", html, re.S | re.I):
         if re.search(r'name=["\']password["\']', form, re.I):
             m = re.search(r'<input[^>]*name=["\']csrf["\'][^>]*value=["\']([^"\']+)', form, re.I) or re.search(
@@ -41,7 +41,7 @@ def _find_login_csrf(html: str) -> str | None:
 
 class SolarEdgePortalClient:
     def __init__(self, session: aiohttp.ClientSession, username: str, password: str) -> None:
-        # `session` powinna mieć własny cookie jar. Hasło nigdy nie jest logowane.
+        # `session` should have its own cookie jar. The password is never logged.
         self._session = session
         self._username = username
         self._password = password
@@ -52,11 +52,11 @@ class SolarEdgePortalClient:
     async def async_login(self) -> None:
         """Log in the way the browser does (OIDC authorization code + PKCE on login.solaredge.com).
 
-        1. GET  /login?...code_challenge       -> formularz HTML (token csrf + ciasteczka)
-        2. POST /login (csrf, username, password) -> 302 na redirect_uri?code=...
-        3. POST /oauth2/token (code + code_verifier) -> id/access/refresh token
-        4. POST monitoring /services/auth/token  -> ciasteczka sesji portalu
-        Gdy mamy refresh_token, najpierw próbujemy go (bez ponownego wysyłania hasła).
+        1. GET  /login?...code_challenge       -> HTML form (csrf token + cookies)
+        2. POST /login (csrf, username, password) -> 302 to redirect_uri?code=...
+        3. POST /oauth2/token (code + code_verifier) -> id/access/refresh tokens
+        4. POST monitoring /services/auth/token  -> portal session cookies
+        If a refresh_token is available it is tried first (the password is not sent again).
         """
         timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
         try:
@@ -76,11 +76,11 @@ class SolarEdgePortalClient:
             ) as resp:
                 await resp.read()
                 if resp.status in (401, 403):
-                    raise AuthError(f"Portal odrzucił tokeny (HTTP {resp.status})")
+                    raise AuthError(f"Portal rejected the tokens (HTTP {resp.status})")
                 if resp.status >= 500:
                     raise ConnectionFailed(f"Portal error HTTP {resp.status}")
                 if resp.status >= 400:
-                    raise AuthError(f"Nieoczekiwana odpowiedź /services/auth/token: HTTP {resp.status}")
+                    raise AuthError(f"Unexpected response from /services/auth/token: HTTP {resp.status}")
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             raise ConnectionFailed(f"Login request failed: {type(err).__name__}") from err
         self._logged_in = True
@@ -112,7 +112,7 @@ class SolarEdgePortalClient:
             html = await resp.text()
         csrf = _find_login_csrf(html)
         if csrf is None:
-            raise AuthError("Portal zmienił format: nie znaleziono formularza logowania (token csrf)")
+            raise AuthError("Portal format changed: login form (csrf token) not found")
         async with self._session.post(
             login_url,
             params=params,
@@ -128,8 +128,8 @@ class SolarEdgePortalClient:
             raise ConnectionFailed(f"IdP HTTP {status}")
         code = parse_qs(urlparse(location).query).get("code", [None])[0] if status in (301, 302, 303) else None
         if not code:
-            # 200 z formularzem = zły login/hasło (lub CAPTCHA / wymuszona zmiana hasła / MFA)
-            raise AuthError(f"Logowanie odrzucone (HTTP {status}); sprawdź dane lub czy konto nie wymaga CAPTCHA/MFA")
+            # 200/400 with the form again = wrong login/password (or CAPTCHA / forced password change / MFA)
+            raise AuthError(f"Login rejected (HTTP {status}); check credentials or whether the account requires CAPTCHA/MFA")
         async with self._session.post(
             f"https://{IDP_HOST}/oauth2/token",
             data={"grant_type": "authorization_code", "client_id": CLIENT_ID, "redirect_uri": REDIRECT_URI,
@@ -142,7 +142,7 @@ class SolarEdgePortalClient:
                 raise AuthError(f"Wymiana kodu na token nieudana (HTTP {resp.status})")
             tokens = await resp.json(content_type=None)
         if not isinstance(tokens, dict) or not tokens.get("access_token"):
-            raise AuthError("Portal zmienił format: odpowiedź /oauth2/token bez access_token")
+            raise AuthError("Portal format changed: /oauth2/token response has no access_token")
         self._refresh_token = tokens.get("refresh_token")
         return tokens
 
@@ -165,12 +165,12 @@ class SolarEdgePortalClient:
                 if resp.status >= 500:
                     raise ConnectionFailed(f"HTTP {resp.status}")
                 if resp.status != 200:
-                    _LOGGER.warning("Portal zmienił format/adres? %s -> HTTP %s", path.split("?")[0], resp.status)
+                    _LOGGER.warning("Portal format or URL changed? %s -> HTTP %s", path.split("?")[0], resp.status)
                     return None
                 try:
                     return await resp.json(content_type=None)
                 except (ValueError, aiohttp.ContentTypeError):
-                    _LOGGER.warning("Portal zmienił format: %s nie zwrócił JSON", path.split("?")[0])
+                    _LOGGER.warning("Portal format changed: %s did not return JSON", path.split("?")[0])
                     return None
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             raise ConnectionFailed(f"{type(err).__name__} on {path.split('?')[0]}") from err
@@ -197,7 +197,7 @@ class SolarEdgePortalClient:
         raise ConnectionFailed(str(last))
 
     async def async_list_sites(self) -> list[dict[str, str]]:
-        """Instalacje dostępne dla konta (POST /services/sitelist/searchSites z pustym filtrem)."""
+        """Sites available to the account (POST /services/sitelist/searchSites with an empty filter)."""
         from .parser import ParseError, parse_sites  # noqa: PLC0415
 
         raw = await self.async_get(SITES_PATH, {})

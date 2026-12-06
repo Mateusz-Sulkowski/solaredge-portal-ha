@@ -67,8 +67,8 @@ class SolarEdgePortalCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except AuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except ConnectionFailed as err:
-            raise UpdateFailed(f"Błąd połączenia z portalem: {err}") from err
+            raise UpdateFailed(f"Connection error to portal: {err}") from err
 
         if not data:
-            raise UpdateFailed("Portal nie zwrócił żadnych danych (portal zmienił format?)")
+            raise UpdateFailed("Portal returned no data (did the portal format change?)")
         return data

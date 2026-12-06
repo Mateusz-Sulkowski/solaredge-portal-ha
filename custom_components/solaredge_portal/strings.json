@@ -3,40 +3,71 @@
     "step": {
       "user": {
         "title": "SolarEdge Portal",
-        "description": "Dane logowania do monitoring.solaredge.com. Instalację wykryjemy automatycznie.",
+        "description": "Your monitoring.solaredge.com login. The site is detected automatically.",
         "data": {
-          "username": "Login",
-          "password": "Hasło"
+          "username": "Username",
+          "password": "Password"
         }
       },
       "site": {
-        "title": "Wybierz instalację",
+        "title": "Select a site",
         "data": {
-          "site_id": "Instalacja"
-        }
-      },
-      "reauth_confirm": {
-        "title": "Zaloguj ponownie",
-        "data": {
-          "password": "Hasło"
+          "site_id": "Site"
         }
       },
       "manual": {
-        "title": "Podaj Site ID",
-        "description": "Nie udało się wykryć instalacji. Site ID jest w adresie portalu (siteId=...).",
+        "title": "Enter Site ID",
+        "description": "The site could not be detected. The Site ID is in the portal URL (siteId=...).",
         "data": {
           "site_id": "Site ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "data": {
+          "password": "Password"
         }
       }
     },
     "error": {
-      "invalid_auth": "Portal odrzucił login lub hasło (lub wymaga CAPTCHA)",
-      "cannot_connect": "Nie można połączyć się z portalem",
-      "invalid_site_id": "Site ID powinno składać się z cyfr"
+      "invalid_auth": "The portal rejected the login (wrong credentials, or CAPTCHA/MFA required)",
+      "cannot_connect": "Cannot connect to the portal",
+      "invalid_site_id": "Site ID must consist of digits"
     },
     "abort": {
-      "already_configured": "Ta instalacja jest już skonfigurowana",
-      "reauth_successful": "Hasło zaktualizowane"
+      "already_configured": "This site is already configured",
+      "reauth_successful": "Password updated"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_power_w": {
+        "name": "Current power"
+      },
+      "energy_today_kwh": {
+        "name": "Energy today"
+      },
+      "energy_yesterday_kwh": {
+        "name": "Energy yesterday"
+      },
+      "energy_month_kwh": {
+        "name": "Energy this month"
+      },
+      "energy_year_kwh": {
+        "name": "Energy this year"
+      },
+      "energy_lifetime_kwh": {
+        "name": "Energy lifetime"
+      },
+      "status": {
+        "name": "Site status"
+      },
+      "alerts": {
+        "name": "Alerts"
+      },
+      "optimizer_count": {
+        "name": "Optimizer count"
+      }
     }
   }
 }

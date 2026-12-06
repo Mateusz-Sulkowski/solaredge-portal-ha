@@ -1,6 +1,6 @@
 """Defensive parsing of SolarEdge portal JSON. No Homeassistant imports (testable).
 
-Formaty zweryfikowane na koncie residential (2026-12-05). Energia w portalu jest w Wh.
+Formats verified on a residential account (2026-12-05). Portal energy values are in Wh.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _num(v: Any) -> float | None:
 
 def _dict(v: Any, what: str) -> dict:
     if not isinstance(v, dict):
-        raise ParseError(f"portal zmienił format: {what} nie jest obiektem JSON")
+        raise ParseError(f"portal format changed: {what} is not a JSON object")
     return v
 
 
@@ -27,7 +27,7 @@ def parse_live_power(data: Any) -> dict[str, Any]:
     d = _dict(data, "live-power")
     p = _num(d.get("currentAcPower"))
     if p is None:
-        raise ParseError("portal zmienił format: brak currentAcPower")
+        raise ParseError("portal format changed: missing currentAcPower")
     out: dict[str, Any] = {"current_power_w": p}
     if (m := _num(d.get("maxAcPower"))) is not None:
         out["max_power_w"] = m
@@ -38,14 +38,14 @@ def parse_status(data: Any) -> dict[str, Any]:
     d = _dict(data, "communication")
     st = d.get("connectivityStatus")
     if not isinstance(st, str):
-        raise ParseError("portal zmienił format: brak connectivityStatus")
+        raise ParseError("portal format changed: missing connectivityStatus")
     return {"status": "Online" if st.upper() == "ONLINE" else "Offline"}
 
 
 def parse_alerts(data: Any) -> dict[str, Any]:
     n = _num(_dict(data, "alertTotalCount").get("totalAlertsCount"))
     if n is None:
-        raise ParseError("portal zmienił format: brak totalAlertsCount")
+        raise ParseError("portal format changed: missing totalAlertsCount")
     return {"alerts": int(n)}
 
 
@@ -64,7 +64,7 @@ def energy_total_kwh(data: Any) -> float:
     summary = _dict(_dict(data, "energy").get("summary"), "energy.summary")
     wh = _num(summary.get("production"))
     if wh is None:
-        raise ParseError("portal zmienił format: brak summary.production")
+        raise ParseError("portal format changed: missing summary.production")
     return round(wh / 1000, 3)
 
 
@@ -73,7 +73,7 @@ def energy_by_day_kwh(data: Any) -> dict[str, float]:
     chart = _dict(_dict(data, "energy").get("chart"), "energy.chart")
     ms = chart.get("measurements")
     if not isinstance(ms, list):
-        raise ParseError("portal zmienił format: brak chart.measurements")
+        raise ParseError("portal format changed: missing chart.measurements")
     out: dict[str, float] = {}
     for m in ms:
         if isinstance(m, dict) and isinstance(m.get("measurementTime"), str):
@@ -87,7 +87,7 @@ def parse_sites(data: Any) -> list[dict[str, str]]:
     """searchSites -> [{'id': '1925052', 'name': 'Sun power'}]."""
     page = _dict(data, "searchSites").get("page")
     if not isinstance(page, list):
-        raise ParseError("portal zmienił format: brak listy instalacji (page)")
+        raise ParseError("portal format changed: missing sites list (page)")
     out = []
     for s in page:
         if isinstance(s, dict) and (sid := _num(s.get("solarFieldId"))) is not None:
