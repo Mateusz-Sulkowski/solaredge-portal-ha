@@ -7,9 +7,14 @@ import aiohttp
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import AuthError, ConnectionFailed, SolarEdgePortalClient
 from .const import CONF_SITE_ID, DOMAIN
+
+PASSWORD_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")
+)
 
 
 class SolarEdgePortalConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -42,7 +47,7 @@ class SolarEdgePortalConfigFlow(ConfigFlow, domain=DOMAIN):
                 if self._sites:
                     return await self.async_step_site()
                 return await self.async_step_manual()  # empty/unreadable list -> manual entry
-        schema = vol.Schema({vol.Required(CONF_USERNAME): str, vol.Required(CONF_PASSWORD): str})
+        schema = vol.Schema({vol.Required(CONF_USERNAME): str, vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
     async def async_step_site(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -90,5 +95,5 @@ class SolarEdgePortalConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 return self.async_update_reload_and_abort(entry, data_updates={CONF_PASSWORD: self._pass})
         return self.async_show_form(
-            step_id="reauth_confirm", data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}), errors=errors
+            step_id="reauth_confirm", data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR}), errors=errors
         )

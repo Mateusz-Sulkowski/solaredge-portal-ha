@@ -9,10 +9,10 @@ Czyta dane z portalu monitoring.solaredge.com po loginie i haśle (dla kont bez 
 ## Instalacja przez HACS
 HACS → menu (⋮) → Własne repozytoria → adres tego repo, kategoria *Integracja* → pobierz → restart HA.
 
-## Instalacja ręczna (HA w kontenerze, Odroid C4)
+## Instalacja ręczna (HA w kontenerze)
 1. Skopiuj `custom_components/solaredge_portal` do `<config>/custom_components/` (katalog zamontowany jako `/config` w kontenerze).
 2. Zrestartuj HA (`docker restart homeassistant`).
-3. Ustawienia → Urządzenia i usługi → Dodaj integrację → "SolarEdge Portal (unofficial)". Podaj login, hasło, Site ID.
+3. Ustawienia → Urządzenia i usługi → Dodaj integrację → "SolarEdge Portal (unofficial)". Podaj login i hasło; instalacja zostanie wykryta automatycznie (przy kilku wybierzesz z listy, ręczny Site ID to wyjście awaryjne).
 
 ## Logi
 Ustawienia → System → Logi, albo `docker logs -f homeassistant | grep solaredge_portal`.
@@ -30,13 +30,13 @@ Current power (W), Energy today / yesterday / this month / this year / lifetime 
 ## Ograniczenia - WAŻNE
 - Nieoficjalne: portal używa wewnętrznych endpointów JSON, które mogą się zmienić bez uprzedzenia.
 - **Endpointy danych są zweryfikowane** (`/services/dashboard/...`, patrz `const.py`) na koncie residential; wystarczają im ciasteczka sesji.
-- **Logowanie** odtwarza przeglądarkę: OIDC authorization code + PKCE na `login.solaredge.com` (AWS Cognito) -> `/oauth2/token` -> `POST /services/auth/token?legacy=false` (ciasteczka sesji). Kroki GET formularza i `csrf` zweryfikowane; **POST z hasłem i wymiana tokenów nie były jeszcze testowane na żywo** - użyj `python tests/live_login_check.py <login> <site_id>`. Jeśli konto wymaga CAPTCHA/MFA, logowanie samym loginem i hasłem się nie uda. Kolejne logowania używają refresh tokena (hasło nie jest wysyłane ponownie).
-- Portal residential nie zwraca mocy na optymalizator, tylko ich liczbę (28).
+- **Logowanie** odtwarza przeglądarkę: OIDC authorization code + PKCE na `login.solaredge.com` (AWS Cognito) -> `/oauth2/token` -> `POST /services/auth/token?legacy=false` (ciasteczka sesji). Jeśli konto wymaga CAPTCHA/MFA, logowanie samym loginem i hasłem się nie uda. Kolejne logowania używają refresh tokena (hasło nie jest wysyłane ponownie). Test na żywo: `python tests/live_login_check.py <login>`.
+- Portal residential nie zwraca mocy na optymalizator, tylko ich liczbę.
 - Odpytywanie co 5 min; przy wygaśnięciu sesji klient loguje się ponownie, backoff 2/4/8 s.
 
 ## Testy
 ```
-pip install pytest
+pip install pytest aiohttp
 python -m pytest tests
 ```
 

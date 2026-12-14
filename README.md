@@ -53,10 +53,10 @@ logger:
 
 ## Tests
 ```
-pip install pytest
+pip install pytest aiohttp
 python -m pytest tests
 ```
-`tests/live_login_check.py <username> <site_id>` is a manual live check (the password is read via `getpass`).
+`tests/live_login_check.py <username> [site_id]` is a manual live check (the password is read via `getpass`).
 
 ## Trademarks
 The SolarEdge name and logo are trademarks of SolarEdge Technologies Ltd., used here only to identify the service this integration works with (`custom_components/solaredge_portal/brand/`). This project is not affiliated with or endorsed by the company. The graphics will be removed on request of the trademark owner.

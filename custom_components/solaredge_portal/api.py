@@ -29,6 +29,12 @@ class SessionExpired(Exception):
     """Internal: session cookie no longer valid."""
 
 
+def _raise_if_unavailable(status: int, where: str) -> None:
+    """Server errors and rate limiting are temporary: never treat them as bad credentials."""
+    if status == 429 or status >= 500:
+        raise ConnectionFailed(f"{where}: HTTP {status}")
+
+
 def _find_login_csrf(html: str) -> str | None:
     """CSRF token from the form that contains the password field (the /login form)."""
     for form in re.findall(r"<form\b.*?</form>", html, re.S | re.I):
@@ -75,10 +81,9 @@ class SolarEdgePortalClient:
                 timeout=timeout,
             ) as resp:
                 await resp.read()
+                _raise_if_unavailable(resp.status, "/services/auth/token")
                 if resp.status in (401, 403):
                     raise AuthError(f"Portal rejected the tokens (HTTP {resp.status})")
-                if resp.status >= 500:
-                    raise ConnectionFailed(f"Portal error HTTP {resp.status}")
                 if resp.status >= 400:
                     raise AuthError(f"Unexpected response from /services/auth/token: HTTP {resp.status}")
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
@@ -92,6 +97,7 @@ class SolarEdgePortalClient:
             data={"grant_type": "refresh_token", "client_id": CLIENT_ID, "refresh_token": self._refresh_token},
             timeout=timeout,
         ) as resp:
+            _raise_if_unavailable(resp.status, "token refresh")  # keep the refresh token
             if resp.status != 200:
                 self._refresh_token = None
                 return None
@@ -106,9 +112,10 @@ class SolarEdgePortalClient:
             "redirect_uri": REDIRECT_URI, "code_challenge_method": "S256", "code_challenge": challenge,
         }
         login_url = f"https://{IDP_HOST}/login"
+        # A leftover identity-provider session would show "you are still signed in" instead of the form
+        self._session.cookie_jar.clear_domain(IDP_HOST)
         async with self._session.get(login_url, params=params, timeout=timeout) as resp:
-            if resp.status >= 500:
-                raise ConnectionFailed(f"IdP HTTP {resp.status}")
+            _raise_if_unavailable(resp.status, "login form")
             html = await resp.text()
         csrf = _find_login_csrf(html)
         if csrf is None:
@@ -124,9 +131,8 @@ class SolarEdgePortalClient:
             location = resp.headers.get("Location", "")
             status = resp.status
             await resp.read()
-        if status >= 500:
-            raise ConnectionFailed(f"IdP HTTP {status}")
-        code = parse_qs(urlparse(location).query).get("code", [None])[0] if status in (301, 302, 303) else None
+        _raise_if_unavailable(status, "login")
+        code =parse_qs(urlparse(location).query).get("code", [None])[0] if status in (301, 302, 303) else None
         if not code:
             # 200/400 with the form again = wrong login/password (or CAPTCHA / forced password change / MFA)
             raise AuthError(f"Login rejected (HTTP {status}); check credentials or whether the account requires CAPTCHA/MFA")
@@ -136,8 +142,7 @@ class SolarEdgePortalClient:
                   "code": code, "code_verifier": verifier},
             timeout=timeout,
         ) as resp:
-            if resp.status >= 500:
-                raise ConnectionFailed(f"IdP HTTP {resp.status}")
+            _raise_if_unavailable(resp.status, "token exchange")
             if resp.status != 200:
                 raise AuthError(f"Token exchange failed (HTTP {resp.status})")
             tokens = await resp.json(content_type=None)
@@ -162,8 +167,7 @@ class SolarEdgePortalClient:
                     and any(w in resp.headers.get("Location", "").lower() for w in ("login", "auth"))
                 ):
                     raise SessionExpired
-                if resp.status >= 500:
-                    raise ConnectionFailed(f"HTTP {resp.status}")
+                _raise_if_unavailable(resp.status, path.split("?")[0])
                 if resp.status != 200:
                     _LOGGER.warning("Portal format or URL changed? %s -> HTTP %s", path.split("?")[0], resp.status)
                     return None
@@ -191,9 +195,11 @@ class SolarEdgePortalClient:
                     raise AuthError("Session expires immediately after login") from None
                 relogged = True
                 self._logged_in = False
+                last = ConnectionFailed("session expired")
             except ConnectionFailed as err:
                 last = err
-                await asyncio.sleep(BACKOFF_BASE ** (attempt + 1))
+                if attempt + 1 < MAX_RETRIES:  # no point in waiting after the last attempt
+                    await asyncio.sleep(BACKOFF_BASE ** (attempt + 1))
         raise ConnectionFailed(str(last))
 
     async def async_list_sites(self) -> list[dict[str, str]]:
